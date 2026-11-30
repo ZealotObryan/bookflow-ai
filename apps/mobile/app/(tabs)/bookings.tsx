@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Redirect, useFocusEffect } from "expo-router";
+import { Redirect, router, useFocusEffect } from "expo-router";
 import { AppScreen, Card, Heading, InlineMessage, LoadingScreen, StatusLabel, formatDate, formatMoney } from "@/src/components/ui";
 import { useAuth } from "@/src/auth/AuthProvider";
 import type { Booking } from "@/src/auth/types";
@@ -51,7 +51,12 @@ export default function BookingsScreen() {
 
   return (
     <AppScreen>
-      <Heading title="Bookings" subtitle={`Appointments for ${activeBusiness.name}`} />
+      <View style={styles.header}>
+        <Heading title="Bookings" subtitle={`Appointments for ${activeBusiness.name}`} />
+        <Pressable onPress={() => router.push("/new-booking")} style={styles.newButton}>
+          <Text style={styles.newButtonText}>+ New booking</Text>
+        </Pressable>
+      </View>
       {error ? <InlineMessage>{error}</InlineMessage> : null}
       {actionError ? <InlineMessage>{actionError}</InlineMessage> : null}
       <View style={styles.summary}><Text style={styles.summaryText}>{items.length} bookings retrieved from your account</Text><Text onPress={load} style={styles.refresh}>Refresh</Text></View>
@@ -105,6 +110,9 @@ export default function BookingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: { gap: 10 },
+  newButton: { alignSelf: "flex-start", backgroundColor: colors.forest, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  newButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
   summary: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   summaryText: { color: colors.textMuted, fontSize: 12 },
   refresh: { color: colors.success, fontWeight: "800", fontSize: 12 },
