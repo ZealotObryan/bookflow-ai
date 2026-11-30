@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 
 from app.modules.identity import router as identity
 from app.modules.identity.schemas import (
@@ -62,6 +62,7 @@ def test_mobile_login_returns_refresh_token_in_response_body(monkeypatch):
 
     result = identity.mobile_login(
         LoginRequest(email="owner@example.com", password="password123"),
+        Response(),
         db,
     )
 
@@ -94,7 +95,7 @@ def test_mobile_refresh_rotates_token_and_revokes_previous_session(monkeypatch):
         lambda *_: (TokenResponse(access_token="new-access", expires_in=600), "new-refresh"),
     )
 
-    result = identity.mobile_refresh(MobileRefreshRequest(refresh_token="old-refresh-token-value-with-enough-length-123456"), db)
+    result = identity.mobile_refresh(MobileRefreshRequest(refresh_token="old-refresh-token-value-with-enough-length-123456"), Response(), db)
 
     assert session.revoked_at is not None
     assert result.access_token == "new-access"
@@ -116,7 +117,7 @@ def test_mobile_refresh_replay_revokes_other_active_sessions(monkeypatch):
     monkeypatch.setattr(identity, "hash_refresh_token", lambda _token: "hashed-replayed")
 
     with pytest.raises(HTTPException) as error:
-        identity.mobile_refresh(MobileRefreshRequest(refresh_token="replayed-refresh-token-with-enough-length-123456"), db)
+        identity.mobile_refresh(MobileRefreshRequest(refresh_token="replayed-refresh-token-with-enough-length-123456"), Response(), db)
 
     assert error.value.status_code == 401
     assert db.executed == 1
