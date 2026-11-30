@@ -629,7 +629,16 @@ def mobile_login(
 @router.post(
     "/mobile/refresh",
     response_model=MobileTokenResponse,
-    dependencies=[Depends(auth_rate_limit("mobile-refresh", ip_limit=30, ip_window=900))],
+    dependencies=[
+        Depends(auth_rate_limit(
+            "mobile-refresh",
+            ip_limit=30,
+            ip_window=900,
+            identifier_limit=20,
+            identifier_window=900,
+            identifier_field="refresh_token",
+        ))
+    ],
 )
 def mobile_refresh(
     payload: MobileRefreshRequest,
@@ -687,7 +696,16 @@ def mobile_refresh(
 @router.post(
     "/mobile/logout",
     status_code=204,
-    dependencies=[Depends(auth_rate_limit("mobile-logout", ip_limit=30, ip_window=900))],
+    dependencies=[
+        Depends(auth_rate_limit(
+            "mobile-logout",
+            ip_limit=30,
+            ip_window=900,
+            identifier_limit=20,
+            identifier_window=900,
+            identifier_field="refresh_token",
+        ))
+    ],
 )
 def mobile_logout(payload: MobileRefreshRequest, db: Session = Depends(get_db)) -> None:
     """Revoke the presented native refresh token. Repeated logout is safe."""
