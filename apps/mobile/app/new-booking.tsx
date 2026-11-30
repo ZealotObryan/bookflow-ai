@@ -280,7 +280,7 @@ export default function NewBookingScreen() {
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>5. Notes (optional)</Text>
-        <TextInput value={notes} onChangeText={setNotes} placeholder="Add any useful details for the team…" placeholderTextColor={colors.textMuted} multiline onChangeText={(value) => { setNotes(value); setIdempotencyKey(makeIdempotencyKey()); }} style={styles.notes} />
+        <TextInput value={notes} placeholder="Add any useful details for the team…" placeholderTextColor={colors.textMuted} multiline onChangeText={(value) => { setNotes(value); setIdempotencyKey(makeIdempotencyKey()); }} style={styles.notes} />
       </View>
 
       {selectedService && selectedSlot ? (
