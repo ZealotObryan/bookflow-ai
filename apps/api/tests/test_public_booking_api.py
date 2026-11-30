@@ -19,7 +19,6 @@ from app.modules.public_booking.router import (
     submit_public_booking,
 )
 
-
 BOOKING_DAY = date.today() + timedelta(days=(7 - date.today().weekday()) % 7 or 7)
 
 
