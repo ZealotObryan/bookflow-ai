@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { Redirect, useFocusEffect } from "expo-router";
 import { AppScreen, Card, Heading, InlineMessage, LoadingScreen } from "@/src/components/ui";
 import { useAuth } from "@/src/auth/AuthProvider";
@@ -42,6 +42,27 @@ export default function CustomersScreen() {
             <Text style={styles.name}>{customer.display_name}</Text>
             <Text style={styles.meta}>{customer.phone_e164 || customer.email || "No contact details"}</Text>
             <Text style={styles.meta}>{customer.visits} completed visits</Text>
+            {customer.phone_e164 ? (
+              <View style={styles.actions}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => void Linking.openURL(`tel:${customer.phone_e164}`)}
+                  style={styles.action}
+                >
+                  <Text style={styles.actionText}>Call</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    const number = customer.phone_e164?.replace(/\\D/g, "");
+                    if (number) void Linking.openURL(`https://wa.me/${number}`);
+                  }}
+                  style={styles.whatsappAction}
+                >
+                  <Text style={styles.whatsappText}>WhatsApp</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         </Card>
       ))}
@@ -57,4 +78,9 @@ const styles = StyleSheet.create({
   details: { flex: 1, gap: 4 },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
   meta: { color: colors.textMuted, fontSize: 12 },
+  actions: { flexDirection: "row", gap: 8, marginTop: 5 },
+  action: { backgroundColor: colors.forestSoft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 },
+  actionText: { color: colors.forest, fontSize: 11, fontWeight: "800" },
+  whatsappAction: { backgroundColor: "#E4F2E7", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 },
+  whatsappText: { color: "#176B3A", fontSize: 11, fontWeight: "800" },
 });
