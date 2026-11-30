@@ -43,4 +43,6 @@ npx expo install --check
 npx expo-doctor
 ```
 
+The Android preview EAS profile is configured to produce an installable APK (rather than an Android App Bundle). A build still requires an authenticated EAS account, an API environment URL and a successful cloud build.
+
 The project is not yet ready for store submission. Complete security review, physical-device testing, EAS signing setup, privacy disclosures and store metadata before release.
