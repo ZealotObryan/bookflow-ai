@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { router, Redirect } from "expo-router";
+import { router, Redirect, useFocusEffect } from "expo-router";
 import { AppScreen, Card, Heading, InlineMessage, LoadingScreen, formatDate, formatMoney, StatusLabel } from "@/src/components/ui";
 import { useAuth } from "@/src/auth/AuthProvider";
 import type { Booking, BusinessReport } from "@/src/auth/types";
@@ -31,7 +31,7 @@ export default function HomeScreen() {
     }
   }, [activeBusiness, request]);
 
-  useEffect(() => { void load(); }, [load]);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
   if (!user) return <Redirect href="/sign-in" />;
   if (!activeBusiness) return <Redirect href="/business-select" />;
   if (loading) return <LoadingScreen label="Loading your business…" />;
