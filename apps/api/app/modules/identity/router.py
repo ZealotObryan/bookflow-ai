@@ -598,8 +598,14 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         Depends(auth_rate_limit("mobile-login", ip_limit=30, ip_window=900, identifier_limit=5, identifier_window=900, identifier_field="email"))
     ],
 )
-def mobile_login(payload: LoginRequest, db: Session = Depends(get_db)) -> MobileTokenResponse:
+def mobile_login(
+    payload: LoginRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> MobileTokenResponse:
     """Issue a native-client session with a refresh token returned in the HTTPS response body."""
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
     normalized = str(payload.email).strip().casefold()
     user = db.scalar(select(User).where(User.email_normalized == normalized))
     password_hash = user.password_hash if user is not None and user.password_hash else _DUMMY_PASSWORD_HASH
@@ -625,8 +631,14 @@ def mobile_login(payload: LoginRequest, db: Session = Depends(get_db)) -> Mobile
     response_model=MobileTokenResponse,
     dependencies=[Depends(auth_rate_limit("mobile-refresh", ip_limit=30, ip_window=900))],
 )
-def mobile_refresh(payload: MobileRefreshRequest, db: Session = Depends(get_db)) -> MobileTokenResponse:
+def mobile_refresh(
+    payload: MobileRefreshRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> MobileTokenResponse:
     """Rotate a native refresh token; clients must replace the stored token atomically."""
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
     token_hash = hash_refresh_token(payload.refresh_token)
     session = db.scalar(
         select(AuthSession)
