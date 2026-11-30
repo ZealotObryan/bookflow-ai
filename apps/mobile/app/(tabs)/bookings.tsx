@@ -11,6 +11,8 @@ export default function BookingsScreen() {
   const [items, setItems] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [busyBookingId, setBusyBookingId] = useState<string | null>(null);
   const load = useCallback(async () => {
     if (!activeBusiness) return;
     setLoading(true);
@@ -25,6 +27,24 @@ export default function BookingsScreen() {
     }
   }, [activeBusiness, request]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  const transition = useCallback(async (booking: Booking, action: "confirm" | "cancel") => {
+    if (!activeBusiness) return;
+    setBusyBookingId(booking.id);
+    setActionError("");
+    try {
+      await request<Booking>(
+        `/businesses/${activeBusiness.id}/bookings/${booking.id}/${action}`,
+        { method: "POST" },
+      );
+      await load();
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "The booking could not be updated.");
+    } finally {
+      setBusyBookingId(null);
+    }
+  }, [activeBusiness, request, load]);
+
   if (!user) return <Redirect href="/sign-in" />;
   if (!activeBusiness) return <Redirect href="/business-select" />;
   if (loading) return <LoadingScreen label="Loading bookings…" />;
@@ -33,6 +53,7 @@ export default function BookingsScreen() {
     <AppScreen>
       <Heading title="Bookings" subtitle={`Appointments for ${activeBusiness.name}`} />
       {error ? <InlineMessage>{error}</InlineMessage> : null}
+      {actionError ? <InlineMessage>{actionError}</InlineMessage> : null}
       <View style={styles.summary}><Text style={styles.summaryText}>{items.length} bookings retrieved from your account</Text><Text onPress={load} style={styles.refresh}>Refresh</Text></View>
       {items.length === 0 ? (
         <Card><Text style={styles.emptyTitle}>Your bookings will appear here</Text><Text style={styles.emptyText}>This list uses your live BookFlow business records. There are no bookings to show yet.</Text></Card>
@@ -50,6 +71,26 @@ export default function BookingsScreen() {
             <Text style={styles.reference}>{booking.booking_reference}</Text>
             <Text style={styles.amount}>{formatMoney(booking.total_amount, booking.currency)}</Text>
           </View>
+          {booking.status === "held" || booking.status === "confirmed" ? (
+            <View style={styles.actions}>
+              {booking.status === "held" ? (
+                <Pressable
+                  disabled={busyBookingId === booking.id}
+                  onPress={() => void transition(booking, "confirm")}
+                  style={[styles.action, styles.confirmAction, busyBookingId === booking.id && styles.disabled]}
+                >
+                  <Text style={styles.confirmText}>{busyBookingId === booking.id ? "Updating…" : "Confirm booking"}</Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                disabled={busyBookingId === booking.id}
+                onPress={() => void transition(booking, "cancel")}
+                style={[styles.action, styles.cancelAction, busyBookingId === booking.id && styles.disabled]}
+              >
+                <Text style={styles.cancelText}>Cancel</Text>
+              </Pressable>
+            </View>
+          ) : null}
         </Card>
       ))}
     </AppScreen>
@@ -68,4 +109,11 @@ const styles = StyleSheet.create({
   amount: { color: colors.forest, fontSize: 14, fontWeight: "800" },
   emptyTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
   emptyText: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+  actions: { flexDirection: "row", gap: 9, marginTop: 3 },
+  action: { minHeight: 38, borderRadius: 11, paddingHorizontal: 13, justifyContent: "center", alignItems: "center" },
+  confirmAction: { backgroundColor: colors.forest },
+  confirmText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
+  cancelAction: { backgroundColor: "#FBEAEA" },
+  cancelText: { color: colors.danger, fontSize: 12, fontWeight: "800" },
+  disabled: { opacity: 0.55 },
 });
