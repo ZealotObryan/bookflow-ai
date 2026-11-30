@@ -94,7 +94,7 @@ def test_mobile_refresh_rotates_token_and_revokes_previous_session(monkeypatch):
         lambda *_: (TokenResponse(access_token="new-access", expires_in=600), "new-refresh"),
     )
 
-    result = identity.mobile_refresh(MobileRefreshRequest(refresh_token="old-refresh-token-value"), db)
+    result = identity.mobile_refresh(MobileRefreshRequest(refresh_token="old-refresh-token-value-with-enough-length-123456"), db)
 
     assert session.revoked_at is not None
     assert result.access_token == "new-access"
@@ -116,7 +116,7 @@ def test_mobile_refresh_replay_revokes_other_active_sessions(monkeypatch):
     monkeypatch.setattr(identity, "hash_refresh_token", lambda _token: "hashed-replayed")
 
     with pytest.raises(HTTPException) as error:
-        identity.mobile_refresh(MobileRefreshRequest(refresh_token="replayed-refresh-token"), db)
+        identity.mobile_refresh(MobileRefreshRequest(refresh_token="replayed-refresh-token-with-enough-length-123456"), db)
 
     assert error.value.status_code == 401
     assert db.executed == 1
@@ -128,7 +128,7 @@ def test_mobile_logout_revokes_presented_refresh_token(monkeypatch):
     db = FakeDatabase(session=session)
     monkeypatch.setattr(identity, "hash_refresh_token", lambda _token: "hashed-refresh")
 
-    identity.mobile_logout(MobileRefreshRequest(refresh_token="refresh-token-value"), db)
+    identity.mobile_logout(MobileRefreshRequest(refresh_token="refresh-token-value-with-enough-length-123456"), db)
 
     assert session.revoked_at is not None
     assert db.commits == 1
