@@ -9,7 +9,7 @@ Standalone React Native applications for Android and iOS, built with Expo.
 - Business selection and first-business setup
 - Live business dashboard, bookings, customers, services, team, resources and reports
 - Account and business switching
-- Booking confirmation/cancellation and customer call/WhatsApp shortcuts
+- Booking creation from live service availability, confirmation/cancellation and customer call/WhatsApp shortcuts
 
 The mobile app consumes the existing FastAPI API. It does not connect directly to PostgreSQL and does not ship mock production records.
 
