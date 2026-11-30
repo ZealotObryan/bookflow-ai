@@ -54,7 +54,7 @@ export default function CustomersScreen() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
-                    const number = customer.phone_e164?.replace(/\\D/g, "");
+                    const number = customer.phone_e164?.replace(/\D/g, "");
                     if (number) void Linking.openURL(`https://wa.me/${number}`);
                   }}
                   style={styles.whatsappAction}
