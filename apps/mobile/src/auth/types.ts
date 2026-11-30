@@ -68,3 +68,31 @@ export type BusinessReport = {
   project_outstanding_value: string | number;
   daily_activity: Array<{ date: string; bookings: number; confirmed_bookings: number }>;
 };
+
+export type Service = {
+  id: string;
+  name: string;
+  description: string | null;
+  duration_minutes: number;
+  price_amount: string | number;
+  requires_employee: boolean;
+  status: string;
+};
+
+export type TeamMember = {
+  id: string;
+  display_name: string;
+  email: string | null;
+  phone_e164: string | null;
+  employee_code: string | null;
+  status: string;
+};
+
+export type BusinessResource = {
+  id: string;
+  name: string;
+  resource_type: string;
+  capacity: number;
+  description: string | null;
+  status: string;
+};
