@@ -6,6 +6,10 @@ import { useAuth } from "@/src/auth/AuthProvider";
 import type { AvailabilityResponse, AvailabilitySlot, Booking, Customer, Service } from "@/src/auth/types";
 import { colors } from "@/src/theme";
 
+function makeIdempotencyKey() {
+  return `mobile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 function businessDate(date: Date, timezone: string) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: timezone,
@@ -49,6 +53,7 @@ export default function NewBookingScreen() {
   const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<AvailabilitySlot | null>(null);
   const [notes, setNotes] = useState("");
+  const [idempotencyKey, setIdempotencyKey] = useState(makeIdempotencyKey);
   const [loading, setLoading] = useState(true);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -148,7 +153,6 @@ export default function NewBookingScreen() {
         setNewCustomer(false);
       }
 
-      const idempotencyKey = `mobile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
       const booking = await request<Booking>(`/businesses/${activeBusiness.id}/bookings`, {
         method: "POST",
         body: JSON.stringify({
@@ -163,6 +167,7 @@ export default function NewBookingScreen() {
         }),
       });
 
+      setIdempotencyKey(makeIdempotencyKey());
       Alert.alert(
         "Booking created",
         `${booking.booking_reference} is on a 10-minute hold. Confirm it from your Bookings screen before the hold expires.`,
@@ -201,16 +206,16 @@ export default function NewBookingScreen() {
         </View>
         {newCustomer ? (
           <Card>
-            <Field label="Customer name" value={newCustomerName} onChangeText={setNewCustomerName} placeholder="Full name" autoCapitalize="words" />
-            <Field label="Phone number" value={newCustomerPhone} onChangeText={setNewCustomerPhone} placeholder="+265…" keyboardType="phone-pad" />
-            <Field label="Email (optional)" value={newCustomerEmail} onChangeText={setNewCustomerEmail} placeholder="customer@example.com" keyboardType="email-address" />
+            <Field label="Customer name" value={newCustomerName} onChangeText={(value) => { setNewCustomerName(value); setIdempotencyKey(makeIdempotencyKey()); }} placeholder="Full name" autoCapitalize="words" />
+            <Field label="Phone number" value={newCustomerPhone} onChangeText={(value) => { setNewCustomerPhone(value); setIdempotencyKey(makeIdempotencyKey()); }} placeholder="+265…" keyboardType="phone-pad" />
+            <Field label="Email (optional)" value={newCustomerEmail} onChangeText={(value) => { setNewCustomerEmail(value); setIdempotencyKey(makeIdempotencyKey()); }} placeholder="customer@example.com" keyboardType="email-address" />
           </Card>
         ) : (
           <>
             <TextInput value={customerSearch} onChangeText={setCustomerSearch} placeholder="Search customers" placeholderTextColor={colors.textMuted} style={styles.search} />
             <View style={styles.customerList}>
               {visibleCustomers.slice(0, 8).map((customer) => (
-                <Pressable key={customer.id} onPress={() => setSelectedCustomerId(customer.id)} style={[styles.customerOption, selectedCustomerId === customer.id && styles.selectedOption]}>
+                <Pressable key={customer.id} onPress={() => { setSelectedCustomerId(customer.id); setIdempotencyKey(makeIdempotencyKey()); }} style={[styles.customerOption, selectedCustomerId === customer.id && styles.selectedOption]}>
                   <Text style={[styles.customerName, selectedCustomerId === customer.id && styles.selectedText]}>{customer.display_name}</Text>
                   <Text style={[styles.customerPhone, selectedCustomerId === customer.id && styles.selectedText]}>{customer.phone_e164 || customer.email || "No contact details"}</Text>
                 </Pressable>
@@ -225,7 +230,7 @@ export default function NewBookingScreen() {
         <Text style={styles.sectionTitle}>2. Service</Text>
         <View style={styles.options}>
           {services.map((service) => (
-            <Pressable key={service.id} onPress={() => setSelectedServiceId(service.id)} style={[styles.serviceOption, selectedServiceId === service.id && styles.selectedOption]}>
+            <Pressable key={service.id} onPress={() => { setSelectedServiceId(service.id); setIdempotencyKey(makeIdempotencyKey()); }} style={[styles.serviceOption, selectedServiceId === service.id && styles.selectedOption]}>
               <Text style={[styles.customerName, selectedServiceId === service.id && styles.selectedText]}>{service.name}</Text>
               <Text style={[styles.customerPhone, selectedServiceId === service.id && styles.selectedText]}>{service.duration_minutes} min · {formatMoney(service.price_amount, activeBusiness.currency)}</Text>
             </Pressable>
@@ -240,7 +245,7 @@ export default function NewBookingScreen() {
           {days.map((day) => {
             const active = businessDate(day, activeBusiness.timezone) === businessDate(selectedDate, activeBusiness.timezone);
             return (
-              <Pressable key={businessDate(day, activeBusiness.timezone)} onPress={() => setSelectedDate(day)} style={[styles.day, active && styles.dayActive]}>
+              <Pressable key={businessDate(day, activeBusiness.timezone)} onPress={() => { setSelectedDate(day); setIdempotencyKey(makeIdempotencyKey()); }} style={[styles.day, active && styles.dayActive]}>
                 <Text style={[styles.dayText, active && styles.selectedText]}>{dateLabel(day, activeBusiness.timezone)}</Text>
               </Pressable>
             );
@@ -259,7 +264,7 @@ export default function NewBookingScreen() {
           {slots.slice(0, 24).map((slot, index) => {
             const active = selectedSlot?.starts_at === slot.starts_at && selectedSlot?.employee_id === slot.employee_id;
             return (
-              <Pressable key={`${slot.starts_at}-${slot.employee_id ?? index}`} onPress={() => setSelectedSlot(slot)} style={[styles.slot, active && styles.slotActive]}>
+              <Pressable key={`${slot.starts_at}-${slot.employee_id ?? index}`} onPress={() => { setSelectedSlot(slot); setIdempotencyKey(makeIdempotencyKey()); }} style={[styles.slot, active && styles.slotActive]}>
                 <Text style={[styles.slotTime, active && styles.selectedText]}>{timeLabel(slot.starts_at, activeBusiness.timezone)}</Text>
                 {slot.employee_name ? <Text style={[styles.slotEmployee, active && styles.selectedText]}>{slot.employee_name}</Text> : null}
               </Pressable>
