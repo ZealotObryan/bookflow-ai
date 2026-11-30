@@ -5,6 +5,7 @@
     "scheme": "bookflow",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -16,11 +17,21 @@
     "android": {
       "package": "com.bookflowai.app",
       "adaptiveIcon": {
-        "backgroundColor": "#10271F"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#23684E"
       }
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/adaptive-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#10271F"
+        }
+      ],
       [
         "expo-secure-store",
         {
