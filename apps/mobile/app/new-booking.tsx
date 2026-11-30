@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Redirect, router } from "expo-router";
 import { AppScreen, Card, Field, Heading, InlineMessage, LoadingScreen, PrimaryButton, formatMoney } from "@/src/components/ui";
@@ -57,6 +57,7 @@ export default function NewBookingScreen() {
   const [loading, setLoading] = useState(true);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const submissionLock = useRef(false);
   const [error, setError] = useState("");
   const [availabilityError, setAvailabilityError] = useState("");
 
@@ -120,7 +121,7 @@ export default function NewBookingScreen() {
   );
 
   async function createBooking() {
-    if (!activeBusiness || !selectedServiceId || !selectedSlot) return;
+    if (submissionLock.current || !activeBusiness || !selectedServiceId || !selectedSlot) return;
     if (!newCustomer && !selectedCustomerId) {
       setError("Choose a customer before creating the booking.");
       return;
@@ -134,6 +135,7 @@ export default function NewBookingScreen() {
       return;
     }
 
+    submissionLock.current = true;
     setSaving(true);
     setError("");
     try {
@@ -176,6 +178,7 @@ export default function NewBookingScreen() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The booking could not be created.");
     } finally {
+      submissionLock.current = false;
       setSaving(false);
     }
   }
@@ -276,7 +279,7 @@ export default function NewBookingScreen() {
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>5. Notes (optional)</Text>
-        <TextInput value={notes} onChangeText={setNotes} placeholder="Add any useful details for the team…" placeholderTextColor={colors.textMuted} multiline style={styles.notes} />
+        <TextInput value={notes} onChangeText={setNotes} placeholder="Add any useful details for the team…" placeholderTextColor={colors.textMuted} multiline onChangeText={(value) => { setNotes(value); setIdempotencyKey(makeIdempotencyKey()); }} style={styles.notes} />
       </View>
 
       {selectedService && selectedSlot ? (
