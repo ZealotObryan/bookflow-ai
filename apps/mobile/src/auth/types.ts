@@ -96,3 +96,16 @@ export type BusinessResource = {
   description: string | null;
   status: string;
 };
+
+export type AvailabilitySlot = {
+  starts_at: string;
+  ends_at: string;
+  employee_id: string | null;
+  employee_name: string | null;
+};
+
+export type AvailabilityResponse = {
+  date: string;
+  timezone: string;
+  slots: AvailabilitySlot[];
+};
