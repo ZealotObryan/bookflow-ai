@@ -38,6 +38,8 @@ from app.modules.identity.schemas import (
     EmailTokenRequest,
     LoginRequest,
     MessageResponse,
+    MobileRefreshRequest,
+    MobileTokenResponse,
     PasswordResetRequest,
     PhoneOtpAcceptedResponse,
     PhoneOtpRequest,
@@ -587,6 +589,104 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     db.commit()
     _set_refresh_cookie(response, next_refresh_token)
     return tokens
+
+
+@router.post(
+    "/mobile/login",
+    response_model=MobileTokenResponse,
+    dependencies=[
+        Depends(auth_rate_limit("mobile-login", ip_limit=30, ip_window=900, identifier_limit=5, identifier_window=900, identifier_field="email"))
+    ],
+)
+def mobile_login(payload: LoginRequest, db: Session = Depends(get_db)) -> MobileTokenResponse:
+    """Issue a native-client session with a refresh token returned in the HTTPS response body."""
+    normalized = str(payload.email).strip().casefold()
+    user = db.scalar(select(User).where(User.email_normalized == normalized))
+    password_hash = user.password_hash if user is not None and user.password_hash else _DUMMY_PASSWORD_HASH
+    password_valid = verify_password(payload.password, password_hash)
+    if (
+        user is None
+        or not password_valid
+        or not user.is_active
+        or user.email_verified_at is None
+    ):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    tokens, refresh_token = _issue_session(db, user)
+    db.commit()
+    return MobileTokenResponse(
+        access_token=tokens.access_token,
+        expires_in=tokens.expires_in,
+        refresh_token=refresh_token,
+    )
+
+
+@router.post(
+    "/mobile/refresh",
+    response_model=MobileTokenResponse,
+    dependencies=[Depends(auth_rate_limit("mobile-refresh", ip_limit=30, ip_window=900))],
+)
+def mobile_refresh(payload: MobileRefreshRequest, db: Session = Depends(get_db)) -> MobileTokenResponse:
+    """Rotate a native refresh token; clients must replace the stored token atomically."""
+    token_hash = hash_refresh_token(payload.refresh_token)
+    session = db.scalar(
+        select(AuthSession)
+        .where(AuthSession.refresh_token_hash == token_hash)
+        .with_for_update()
+    )
+    now = datetime.now(UTC)
+    if session is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+    if session.revoked_at is not None:
+        # A previously rotated token being replayed is treated as possible theft.
+        db.execute(
+            update(AuthSession)
+            .where(AuthSession.user_id == session.user_id, AuthSession.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+        db.commit()
+        raise HTTPException(status_code=401, detail="Session security check failed; please sign in again")
+    if session.expires_at <= now:
+        session.revoked_at = now
+        db.commit()
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+    idle_anchor = session.last_used_at or session.created_at
+    if idle_anchor < now - timedelta(minutes=get_settings().session_idle_timeout_minutes):
+        session.revoked_at = now
+        db.commit()
+        raise HTTPException(status_code=401, detail="Session expired due to inactivity")
+
+    user = db.get(User, session.user_id)
+    if user is None or not user.is_active or user.email_verified_at is None:
+        session.revoked_at = now
+        db.commit()
+        raise HTTPException(status_code=401, detail="Account is unavailable")
+
+    session.revoked_at = now
+    session.last_used_at = now
+    tokens, next_refresh_token = _issue_session(db, user)
+    db.commit()
+    return MobileTokenResponse(
+        access_token=tokens.access_token,
+        expires_in=tokens.expires_in,
+        refresh_token=next_refresh_token,
+    )
+
+
+@router.post(
+    "/mobile/logout",
+    status_code=204,
+    dependencies=[Depends(auth_rate_limit("mobile-logout", ip_limit=30, ip_window=900))],
+)
+def mobile_logout(payload: MobileRefreshRequest, db: Session = Depends(get_db)) -> None:
+    """Revoke the presented native refresh token. Repeated logout is safe."""
+    session = db.scalar(
+        select(AuthSession)
+        .where(AuthSession.refresh_token_hash == hash_refresh_token(payload.refresh_token))
+        .with_for_update()
+    )
+    if session is not None and session.revoked_at is None:
+        session.revoked_at = datetime.now(UTC)
+        db.commit()
 
 
 @router.post("/logout", status_code=204)
