@@ -55,6 +55,10 @@ export default function HomeScreen() {
       </View>
 
       {error ? <InlineMessage>{error}</InlineMessage> : null}
+      <Pressable onPress={() => router.push("/new-booking")} style={styles.createButton}>
+        <Text style={styles.createButtonText}>＋ Create a booking</Text>
+      </Pressable>
+
       <View style={styles.stats}>
         <Card style={styles.stat}>
           <Text style={styles.statLabel}>Bookings · 7 days</Text>
@@ -98,6 +102,8 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.success, fontWeight: "900", fontSize: 10, letterSpacing: 1.6, marginBottom: 7 },
   avatar: { width: 44, height: 44, borderRadius: 15, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
+  createButton: { minHeight: 48, borderRadius: 14, backgroundColor: colors.forest, justifyContent: "center", alignItems: "center" },
+  createButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   stats: { flexDirection: "row", gap: 10 },
   stat: { flex: 1, minWidth: 0, padding: 14 },
   statLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
