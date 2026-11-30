@@ -78,9 +78,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await saveRefreshToken(tokens.refresh_token);
       setAccessToken(tokens.access_token);
       return tokens.access_token;
-    } catch {
-      await clearSession();
-      return null;
+    } catch (error) {
+      if ((error as { status?: number }).status === 401) {
+        await clearSession();
+        return null;
+      }
+      throw error;
     }
   }, [clearSession]);
 
@@ -90,16 +93,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const refreshToken = await readRefreshToken();
         if (!refreshToken) return;
-        const tokens = await refreshNativeSession(refreshToken);
-        await saveRefreshToken(tokens.refresh_token);
-        const account = await fetchAccount(tokens.access_token);
+        let tokens: TokenResponse;
+        try {
+          tokens = await refreshNativeSession(refreshToken);
+          await saveRefreshToken(tokens.refresh_token);
+        } catch (error) {
+          if ((error as { status?: number }).status === 401) {
+            await clearRefreshToken().catch(() => undefined);
+          }
+          return;
+        }
         if (!mounted) return;
         setAccessToken(tokens.access_token);
-        setUser(account.user);
-        setBusinesses(account.businesses);
-        setActiveBusiness(account.businesses.length === 1 ? account.businesses[0] : null);
-      } catch {
-        await clearRefreshToken().catch(() => undefined);
+        try {
+          const account = await fetchAccount(tokens.access_token);
+          if (!mounted) return;
+          setUser(account.user);
+          setBusinesses(account.businesses);
+          setActiveBusiness(account.businesses.length === 1 ? account.businesses[0] : null);
+        } catch {
+          // Keep the rotated refresh token if profile loading fails during an API outage.
+        }
       } finally {
         if (mounted) setLoading(false);
       }
