@@ -26,7 +26,7 @@ apps/
   mobile/    # New Expo + React Native application
 docs/
   MOBILE_ARCHITECTURE.md
-  CURSOR_SETUP.md
+  DEVELOPMENT_SETUP.md
 ```
 
 Do not convert the root npm workspace or change deployment roots as part of the initial mobile foundation. First inspect the existing lockfile, CI, Vercel and Render configuration. Workspace integration can be a separately reviewed change.
@@ -35,14 +35,14 @@ Do not convert the root npm workspace or change deployment roots as part of the 
 
 The initial app scaffold uses Expo SDK 57 to support the current Expo Go device-preview path while SDK 58's matching Expo Go release transitions. Upgrade after the Expo SDK 58 Go client is available and validate with Expo Doctor.
 
-## 4. Proposed mobile stack
+## 4. Mobile stack
 
 - React Native with Expo (managed/CNG workflow)
 - TypeScript with strict mode
 - Expo Router for file-based navigation
-- TanStack Query for API server state and caching
+- TanStack Query is a planned addition for API server state and caching; the initial screens currently use focused request hooks/state
 - A small typed API client using the existing HTTP API
-- Expo SecureStore for refresh/session credentials where compatible with the backend's actual auth model
+- Expo SecureStore for rotating native refresh credentials
 - Expo Notifications for push notification registration and handling
 - Expo Image Picker / Camera only where required by approved product workflows
 - Expo Local Authentication for optional biometric re-entry, never as a replacement for server authentication
@@ -76,14 +76,14 @@ The mobile client must not connect directly to PostgreSQL, contain database cred
 
 The existing browser auth uses a refresh token in an HTTP-only cookie and requires same-origin refresh. Native clients use dedicated endpoints added on this branch: `POST /auth/mobile/login`, `POST /auth/mobile/refresh`, and `POST /auth/mobile/logout`. Mobile login/refresh return rotating refresh tokens in the HTTPS JSON body; the client stores these only in platform secure storage. Access tokens remain in memory.
 
-Produce an API compatibility report and an explicit mobile authentication design before writing auth code.
+The API routes have been added on this feature branch. They require code review and CI validation before deployment.
 
 Requirements:
 
 1. Never store passwords or long-lived credentials in AsyncStorage, plain files, source code or logs.
-2. Use SecureStore/keychain-backed storage for credentials if the backend's authentication model supports it.
-3. Do not assume the current browser cookie/session flow is suitable for native clients.
-4. If a native token/refresh flow is needed, design it server-side with rotation, revocation, expiry, abuse protection and tests. Do not weaken existing web authentication.
+2. Store the rotating native refresh token in SecureStore/Keychain; keep access tokens in memory.
+3. Keep the existing browser cookie/session flow unchanged; native clients use the dedicated mobile endpoints.
+4. Rotate refresh tokens, revoke expired/replayed tokens, apply rate limits and test these behaviors. Do not weaken existing web authentication.
 5. Enforce business membership and role permissions on every API request, server-side.
 6. Never trust a client-supplied business ID as proof of membership.
 7. Handle logout, token expiry, account switching and revoked sessions.
