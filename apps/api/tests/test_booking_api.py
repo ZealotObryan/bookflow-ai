@@ -2,8 +2,8 @@ from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
-from fastapi import HTTPException
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
@@ -24,7 +24,6 @@ from app.models import (
 )
 from app.modules.bookings.availability import get_availability
 from app.modules.bookings.router import BookingInput, SegmentInput, create_booking
-
 
 # Fixture hours are configured for Monday; always use the next Monday.
 BOOKING_DAY = date.today() + timedelta(days=(7 - date.today().weekday()) % 7 or 7)
