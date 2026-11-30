@@ -1,5 +1,5 @@
 import { router, Redirect } from "expo-router";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppScreen, Card, Heading, InlineMessage, PrimaryButton } from "@/src/components/ui";
 import { useAuth } from "@/src/auth/AuthProvider";
 import { colors } from "@/src/theme";
