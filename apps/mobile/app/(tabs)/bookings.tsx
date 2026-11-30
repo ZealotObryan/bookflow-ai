@@ -1,0 +1,71 @@
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Redirect } from "expo-router";
+import { AppScreen, Card, Heading, InlineMessage, LoadingScreen, StatusLabel, formatDate, formatMoney } from "@/src/components/ui";
+import { useAuth } from "@/src/auth/AuthProvider";
+import type { Booking } from "@/src/auth/types";
+import { colors } from "@/src/theme";
+
+export default function BookingsScreen() {
+  const { user, activeBusiness, request } = useAuth();
+  const [items, setItems] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    if (!activeBusiness) return;
+    setLoading(true);
+    setError("");
+    try {
+      const result = await request<Booking[]>(`/businesses/${activeBusiness.id}/bookings?limit=100`);
+      setItems(result.sort((a, b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime()));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Bookings could not be loaded.");
+    } finally {
+      setLoading(false);
+    }
+  }, [activeBusiness, request]);
+  useEffect(() => { void load(); }, [load]);
+  if (!user) return <Redirect href="/sign-in" />;
+  if (!activeBusiness) return <Redirect href="/business-select" />;
+  if (loading) return <LoadingScreen label="Loading bookings…" />;
+
+  return (
+    <AppScreen>
+      <Heading title="Bookings" subtitle={`Appointments for ${activeBusiness.name}`} />
+      {error ? <InlineMessage>{error}</InlineMessage> : null}
+      <View style={styles.summary}><Text style={styles.summaryText}>{items.length} bookings retrieved from your account</Text><Text onPress={load} style={styles.refresh}>Refresh</Text></View>
+      {items.length === 0 ? (
+        <Card><Text style={styles.emptyTitle}>Your bookings will appear here</Text><Text style={styles.emptyText}>This list uses your live BookFlow business records. There are no bookings to show yet.</Text></Card>
+      ) : items.map((booking) => (
+        <Card key={booking.id}>
+          <View style={styles.row}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={styles.customer}>{booking.customer_name || booking.booking_reference}</Text>
+              <Text style={styles.date}>{formatDate(booking.starts_at)}</Text>
+            </View>
+            <StatusLabel status={booking.status} />
+          </View>
+          <Text style={styles.services}>{booking.segments.map((segment) => segment.service_name).join(" · ")}</Text>
+          <View style={styles.row}>
+            <Text style={styles.reference}>{booking.booking_reference}</Text>
+            <Text style={styles.amount}>{formatMoney(booking.total_amount, booking.currency)}</Text>
+          </View>
+        </Card>
+      ))}
+    </AppScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  summary: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  summaryText: { color: colors.textMuted, fontSize: 12 },
+  refresh: { color: colors.success, fontWeight: "800", fontSize: 12 },
+  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  customer: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  date: { color: colors.textMuted, fontSize: 12 },
+  services: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+  reference: { color: colors.textMuted, fontSize: 10, fontWeight: "700" },
+  amount: { color: colors.forest, fontSize: 14, fontWeight: "800" },
+  emptyTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  emptyText: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+});
