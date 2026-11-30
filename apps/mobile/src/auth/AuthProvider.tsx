@@ -4,15 +4,19 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
   authenticatedRequest,
   clearRefreshToken,
+  clearSelectedBusinessId,
   publicRequest,
   readRefreshToken,
+  readSelectedBusinessId,
   refreshNativeSession,
   saveRefreshToken,
+  saveSelectedBusinessId,
   type TokenResponse,
 } from "@/src/api/client";
 import type { Business, User } from "@/src/auth/types";
@@ -51,6 +55,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [activeBusiness, setActiveBusiness] = useState<Business | null>(null);
+  const refreshInFlight = useRef<Promise<string | null> | null>(null);
+
+  const restoreBusiness = useCallback(async (available: Business[]) => {
+    const savedId = await readSelectedBusinessId();
+    return available.find((item) => item.id === savedId)
+      ?? (available.length === 1 ? available[0] : null);
+  }, []);
 
   const acceptSession = useCallback(async (tokens: TokenResponse) => {
     // Persist the rotated refresh token before exposing the new access token.
@@ -59,32 +70,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const account = await fetchAccount(tokens.access_token);
     setUser(account.user);
     setBusinesses(account.businesses);
-    setActiveBusiness(account.businesses.length === 1 ? account.businesses[0] : null);
-  }, []);
+    setActiveBusiness(await restoreBusiness(account.businesses));
+  }, [restoreBusiness]);
 
   const clearSession = useCallback(async () => {
-    await clearRefreshToken().catch(() => undefined);
+    await Promise.all([
+      clearRefreshToken().catch(() => undefined),
+      clearSelectedBusinessId().catch(() => undefined),
+    ]);
     setAccessToken(null);
     setUser(null);
     setBusinesses([]);
     setActiveBusiness(null);
   }, []);
 
-  const refreshSession = useCallback(async (): Promise<string | null> => {
-    const refreshToken = await readRefreshToken();
-    if (!refreshToken) return null;
-    try {
-      const tokens = await refreshNativeSession(refreshToken);
-      await saveRefreshToken(tokens.refresh_token);
-      setAccessToken(tokens.access_token);
-      return tokens.access_token;
-    } catch (error) {
-      if ((error as { status?: number }).status === 401) {
-        await clearSession();
-        return null;
+  const refreshSession = useCallback((): Promise<string | null> => {
+    if (refreshInFlight.current) return refreshInFlight.current;
+    const operation = (async (): Promise<string | null> => {
+      const refreshToken = await readRefreshToken();
+      if (!refreshToken) return null;
+      try {
+        const tokens = await refreshNativeSession(refreshToken);
+        await saveRefreshToken(tokens.refresh_token);
+        setAccessToken(tokens.access_token);
+        return tokens.access_token;
+      } catch (error) {
+        if ((error as { status?: number }).status === 401) {
+          await clearSession();
+          return null;
+        }
+        throw error;
       }
-      throw error;
-    }
+    })();
+    refreshInFlight.current = operation;
+    return operation.finally(() => {
+      refreshInFlight.current = null;
+    });
   }, [clearSession]);
 
   useEffect(() => {
@@ -122,7 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [restoreBusiness]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const tokens = await publicRequest<TokenResponse>("/auth/mobile/login", {
@@ -145,7 +166,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setBusiness = useCallback((business: Business) => {
     const permitted = businesses.find((item) => item.id === business.id);
-    if (permitted) setActiveBusiness(permitted);
+    if (permitted) {
+      setActiveBusiness(permitted);
+      void saveSelectedBusinessId(permitted.id);
+    }
   }, [businesses]);
 
   const request = useCallback(async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -172,6 +196,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     setBusinesses((current) => [...current, created]);
     setActiveBusiness(created);
+    await saveSelectedBusinessId(created.id);
     return created;
   }, [request]);
 
