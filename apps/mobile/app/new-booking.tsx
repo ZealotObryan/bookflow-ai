@@ -57,6 +57,7 @@ export default function NewBookingScreen() {
   const [loading, setLoading] = useState(true);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [created, setCreated] = useState(false);
   const submissionLock = useRef(false);
   const [error, setError] = useState("");
   const [availabilityError, setAvailabilityError] = useState("");
@@ -169,7 +170,7 @@ export default function NewBookingScreen() {
         }),
       });
 
-      setIdempotencyKey(makeIdempotencyKey());
+      setCreated(true);
       Alert.alert(
         "Booking created",
         `${booking.booking_reference} is on a 10-minute hold. Confirm it from your Bookings screen before the hold expires.`,
@@ -293,10 +294,10 @@ export default function NewBookingScreen() {
       ) : null}
 
       <PrimaryButton
-        title="Create booking hold"
+        title={created ? "Booking created" : "Create booking hold"}
         onPress={() => void createBooking()}
         loading={saving}
-        disabled={!selectedServiceId || !selectedSlot || (!newCustomer && !selectedCustomerId) || (newCustomer && (!newCustomerName.trim() || !newCustomerPhone.trim()))}
+        disabled={created || !selectedServiceId || !selectedSlot || (!newCustomer && !selectedCustomerId) || (newCustomer && (!newCustomerName.trim() || !newCustomerPhone.trim()))}
       />
       <Text style={styles.footer}>BookFlow checks availability again on the server when you submit. The appointment is only confirmed after you confirm the hold.</Text>
     </AppScreen>
