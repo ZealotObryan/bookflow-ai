@@ -33,7 +33,7 @@ Do not convert the root npm workspace or change deployment roots as part of the 
 
 ## 3. Mobile stack
 
-The initial app scaffold uses Expo SDK 57 to support the current Expo Go device-preview path while SDK 58's matching Expo Go release transitions. Upgrade after the Expo SDK 58 Go client is available and validate with Expo Doctor.
+The initial app scaffold uses Expo SDK 57 is used for the initial device-preview path. Its pinned React Native and TypeScript versions are checked in CI. Upgrade after the Expo SDK 58 Go client is available and validate with Expo Doctor.
 
 ## 4. Mobile stack
 
