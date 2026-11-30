@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 
 export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 const REFRESH_KEY = "bookflow.native.refresh.v1";
+const BUSINESS_KEY = "bookflow.native.business.v1";
 
 export type ApiError = Error & { status?: number };
 
@@ -24,6 +25,18 @@ export async function readRefreshToken(): Promise<string | null> {
 
 export async function clearRefreshToken(): Promise<void> {
   await SecureStore.deleteItemAsync(REFRESH_KEY);
+}
+
+export async function saveSelectedBusinessId(id: string): Promise<void> {
+  await SecureStore.setItemAsync(BUSINESS_KEY, id);
+}
+
+export async function readSelectedBusinessId(): Promise<string | null> {
+  return SecureStore.getItemAsync(BUSINESS_KEY);
+}
+
+export async function clearSelectedBusinessId(): Promise<void> {
+  await SecureStore.deleteItemAsync(BUSINESS_KEY);
 }
 
 async function parseResponse<T>(response: Response): Promise<T> {
