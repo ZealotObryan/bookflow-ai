@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Redirect, useFocusEffect } from "expo-router";
 import { AppScreen, Card, Heading, InlineMessage, LoadingScreen, StatusLabel, formatDate, formatMoney } from "@/src/components/ui";
 import { useAuth } from "@/src/auth/AuthProvider";
@@ -84,7 +84,14 @@ export default function BookingsScreen() {
               ) : null}
               <Pressable
                 disabled={busyBookingId === booking.id}
-                onPress={() => void transition(booking, "cancel")}
+                onPress={() => Alert.alert(
+                  "Cancel this booking?",
+                  "The booking will be cancelled and its reserved time released.",
+                  [
+                    { text: "Keep booking", style: "cancel" },
+                    { text: "Cancel booking", style: "destructive", onPress: () => void transition(booking, "cancel") },
+                  ],
+                )}
                 style={[styles.action, styles.cancelAction, busyBookingId === booking.id && styles.disabled]}
               >
                 <Text style={styles.cancelText}>Cancel</Text>
