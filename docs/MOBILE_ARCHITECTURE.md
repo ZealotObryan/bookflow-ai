@@ -104,8 +104,8 @@ Secondary screens:
 
 - Sign in / registration
 - Business selection and onboarding
-- Booking list, calendar, details, create/edit
-- Customer list and details
+- Booking list, live-availability-based booking creation, details, confirm/cancel and reschedule (where supported by the API)
+- Customer list, quick customer creation during booking and call/WhatsApp shortcuts
 - Services and employees
 - Notifications
 - Business settings and profile
