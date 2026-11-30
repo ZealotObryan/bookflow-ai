@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Redirect } from "expo-router";
+import { Redirect, useFocusEffect } from "expo-router";
 import { AppScreen, Card, Heading, InlineMessage, LoadingScreen } from "@/src/components/ui";
 import { useAuth } from "@/src/auth/AuthProvider";
 import type { Customer } from "@/src/auth/types";
@@ -23,7 +23,7 @@ export default function CustomersScreen() {
       setLoading(false);
     }
   }, [activeBusiness, request]);
-  useEffect(() => { void load(); }, [load]);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
   if (!user) return <Redirect href="/sign-in" />;
   if (!activeBusiness) return <Redirect href="/business-select" />;
   if (loading) return <LoadingScreen label="Loading customers…" />;
