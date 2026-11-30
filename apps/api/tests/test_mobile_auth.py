@@ -52,7 +52,7 @@ def test_mobile_login_returns_refresh_token_in_response_body(monkeypatch):
         is_active=True,
         email_verified_at=datetime.now(UTC),
     )
-    db = FakeDatabase(user=user)
+    db = FakeDatabase(session=user, user=user)
     monkeypatch.setattr(identity, "verify_password", lambda *_: True)
     monkeypatch.setattr(
         identity,
