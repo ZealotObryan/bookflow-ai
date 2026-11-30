@@ -58,9 +58,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshInFlight = useRef<Promise<string | null> | null>(null);
 
   const restoreBusiness = useCallback(async (available: Business[]) => {
-    const savedId = await readSelectedBusinessId();
-    return available.find((item) => item.id === savedId)
-      ?? (available.length === 1 ? available[0] : null);
+    try {
+      const savedId = await readSelectedBusinessId();
+      return available.find((item) => item.id === savedId)
+        ?? (available.length === 1 ? available[0] : null);
+    } catch {
+      return available.length === 1 ? available[0] : null;
+    }
   }, []);
 
   const acceptSession = useCallback(async (tokens: TokenResponse) => {
@@ -131,10 +135,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (!mounted) return;
           setUser(account.user);
           setBusinesses(account.businesses);
-          setActiveBusiness(account.businesses.length === 1 ? account.businesses[0] : null);
+          setActiveBusiness(await restoreBusiness(account.businesses));
         } catch {
           // Keep the rotated refresh token if profile loading fails during an API outage.
         }
+      } catch {
+        // A temporary secure-storage or network failure must not crash app startup.
       } finally {
         if (mounted) setLoading(false);
       }
@@ -168,7 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const permitted = businesses.find((item) => item.id === business.id);
     if (permitted) {
       setActiveBusiness(permitted);
-      void saveSelectedBusinessId(permitted.id);
+      void saveSelectedBusinessId(permitted.id).catch(() => undefined);
     }
   }, [businesses]);
 
@@ -196,7 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     setBusinesses((current) => [...current, created]);
     setActiveBusiness(created);
-    await saveSelectedBusinessId(created.id);
+    await saveSelectedBusinessId(created.id).catch(() => undefined);
     return created;
   }, [request]);
 
