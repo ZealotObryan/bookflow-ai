@@ -1,6 +1,6 @@
 # BookFlow AI Native Mobile Architecture
 
-**Status:** Approved direction; implementation has not started.
+**Status:** Native foundation and mobile authentication API are implemented on the feature branch; validation is in progress.
 **Decision:** Keep the existing web application and add standalone Android and iOS applications.
 **Branch:** `feature/mobile-native-foundation`
 
@@ -31,7 +31,11 @@ docs/
 
 Do not convert the root npm workspace or change deployment roots as part of the initial mobile foundation. First inspect the existing lockfile, CI, Vercel and Render configuration. Workspace integration can be a separately reviewed change.
 
-## 3. Proposed mobile stack
+## 3. Mobile stack
+
+The initial app scaffold uses Expo SDK 57 to support the current Expo Go device-preview path while SDK 58's matching Expo Go release transitions. Upgrade after the Expo SDK 58 Go client is available and validate with Expo Doctor.
+
+## 4. Proposed mobile stack
 
 - React Native with Expo (managed/CNG workflow)
 - TypeScript with strict mode
@@ -46,7 +50,7 @@ Do not convert the root npm workspace or change deployment roots as part of the 
 
 Choose compatible, currently supported package versions at implementation time. Do not blindly copy dependency versions from old examples.
 
-## 4. System architecture
+## 5. System architecture
 
 ```text
 Android app (React Native)       iOS app (React Native)
@@ -68,9 +72,9 @@ Existing Next.js web app ----/ same API
 
 The mobile client must not connect directly to PostgreSQL, contain database credentials, or duplicate authoritative business logic.
 
-## 5. Authentication and tenant safety — release blocker
+## 6. Authentication and tenant safety
 
-Before implementing login, inspect the actual FastAPI identity/session flow, token format, expiry, refresh/revocation behavior, CSRF requirements, cookie behavior, CORS, and business-selection endpoints.
+The existing browser auth uses a refresh token in an HTTP-only cookie and requires same-origin refresh. Native clients use dedicated endpoints added on this branch: `POST /auth/mobile/login`, `POST /auth/mobile/refresh`, and `POST /auth/mobile/logout`. Mobile login/refresh return rotating refresh tokens in the HTTPS JSON body; the client stores these only in platform secure storage. Access tokens remain in memory.
 
 Produce an API compatibility report and an explicit mobile authentication design before writing auth code.
 
@@ -86,7 +90,7 @@ Requirements:
 8. Never include real user data or secrets in fixtures, screenshots, telemetry or logs.
 9. Keep PR #33 tenant-access security work separate; do not bypass or assume it is complete.
 
-## 6. Initial mobile information architecture
+## 7. Initial mobile information architecture
 
 Primary bottom navigation:
 
@@ -109,7 +113,7 @@ Secondary screens:
 
 The exact screens and available actions must follow verified backend capabilities. Do not ship non-functional controls or fabricated metrics.
 
-## 7. Native capabilities
+## 8. Native capabilities
 
 Plan and implement incrementally:
 
@@ -123,7 +127,7 @@ Plan and implement incrementally:
 
 Push notifications must not expose sensitive customer details on lock screens by default. Notification taps must fetch current authorized data from the API.
 
-## 8. Offline and low-connectivity strategy
+## 9. Offline and low-connectivity strategy
 
 Optimize for Malawi's variable mobile connectivity:
 
@@ -138,13 +142,13 @@ Optimize for Malawi's variable mobile connectivity:
 
 Offline-first transactional booking is out of scope for the first release.
 
-## 9. Environments and configuration
+## 10. Environments and configuration
 
 Use distinct development, staging and production API base URLs. Keep configuration public/non-secret only. Never put backend secrets, database URLs, provider credentials or signing secrets in EXPO_PUBLIC variables.
 
 Do not point early mobile development at production write endpoints by default. Use a development/staging environment and test accounts. Confirm whether the existing Render API has a safe staging deployment before integration tests.
 
-## 10. Quality and release gates
+## 11. Quality and release gates
 
 Before beta:
 
@@ -161,7 +165,7 @@ Before beta:
 
 Store release requires developer accounts, signing credentials, privacy disclosures and review compliance. Never commit signing keys or credentials.
 
-## 11. Delivery phases
+## 12. Delivery phases
 
 1. Repository and API audit (read-only)
 2. Authentication/API compatibility decision
@@ -177,7 +181,7 @@ Store release requires developer accounts, signing credentials, privacy disclosu
 
 Each phase should be a small feature branch/PR with tests and review. No automatic merge or deployment.
 
-## 12. Explicit non-goals for the first milestone
+## 13. Explicit non-goals for the first milestone
 
 - Replacing the website
 - Rewriting the FastAPI backend
