@@ -26,6 +26,21 @@ export default function AccountScreen() {
         <Text style={styles.name}>{activeBusiness?.name || "No business selected"}</Text>
         <Text style={styles.meta}>{activeBusiness?.role || "Select a workspace"}</Text>
       </Card>
+      <Heading title="Business management" subtitle="Open your live business records." />
+      <View style={styles.managementGrid}>
+        <Pressable onPress={() => router.push("/services")} style={styles.managementItem}>
+          <Text style={styles.managementTitle}>Services</Text>
+          <Text style={styles.managementMeta}>Pricing and durations →</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push("/team")} style={styles.managementItem}>
+          <Text style={styles.managementTitle}>Team</Text>
+          <Text style={styles.managementMeta}>Employees and availability →</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push("/resources")} style={styles.managementItem}>
+          <Text style={styles.managementTitle}>Resources</Text>
+          <Text style={styles.managementMeta}>Rooms and equipment →</Text>
+        </Pressable>
+      </View>
       {businesses.length > 1 ? (
         <>
           <Heading title="Switch business" subtitle="Choose another workspace you belong to." />
@@ -53,4 +68,8 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 16, fontWeight: "800" },
   meta: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
   switch: { color: colors.success, fontWeight: "800", marginTop: 5 },
+  managementGrid: { gap: 10 },
+  managementItem: { backgroundColor: "#FFFFFF", borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 15, gap: 5 },
+  managementTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  managementMeta: { color: colors.textMuted, fontSize: 12 },
 });
