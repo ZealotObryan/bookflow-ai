@@ -60,12 +60,15 @@ def test_mobile_login_returns_refresh_token_in_response_body(monkeypatch):
         lambda *_: (TokenResponse(access_token="access", expires_in=600), "native-refresh"),
     )
 
+    response = Response()
     result = identity.mobile_login(
         LoginRequest(email="owner@example.com", password="password123"),
-        Response(),
+        response,
         db,
     )
 
+    assert response.headers["cache-control"] == "no-store"
+    assert "set-cookie" not in response.headers
     assert result.access_token == "access"
     assert result.refresh_token == "native-refresh"
     assert db.commits == 1
@@ -95,8 +98,10 @@ def test_mobile_refresh_rotates_token_and_revokes_previous_session(monkeypatch):
         lambda *_: (TokenResponse(access_token="new-access", expires_in=600), "new-refresh"),
     )
 
-    result = identity.mobile_refresh(MobileRefreshRequest(refresh_token="old-refresh-token-value-with-enough-length-123456"), Response(), db)
+    response = Response()
+    result = identity.mobile_refresh(MobileRefreshRequest(refresh_token="old-refresh-token-value-with-enough-length-123456"), response, db)
 
+    assert response.headers["cache-control"] == "no-store"
     assert session.revoked_at is not None
     assert result.access_token == "new-access"
     assert result.refresh_token == "new-refresh"
