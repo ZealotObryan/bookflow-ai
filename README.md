@@ -32,6 +32,7 @@ The first release is a **modular monolith**, not a collection of microservices.
 apps/
   web/       Next.js dashboard (Vercel root directory)
   api/       FastAPI application and migrations
+  mobile/    React Native + Expo apps for Android and iOS
 docs/
   decisions/ architecture decision records
 docker-compose.yml
@@ -86,6 +87,17 @@ Run backend checks:
 uv run pytest
 uv run ruff check .
 ```
+
+## Native mobile application
+
+A dedicated Android and iOS application is being developed in `apps/mobile` using React Native, Expo SDK 57, TypeScript and Expo Router. It is a real native client, not a WebView wrapper, and will share the existing FastAPI API and PostgreSQL data with the web application.
+
+- Mobile architecture: [docs/MOBILE_ARCHITECTURE.md](docs/MOBILE_ARCHITECTURE.md)
+- Development setup: [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md)
+- Local app commands: `cd apps/mobile && npm install && npx expo start`
+- Native auth uses dedicated rotating refresh-token endpoints; these API changes must be deployed before mobile login can work against a hosted API.
+
+The mobile app is under active development and is not yet a store-ready release. Do not use it for production operations until the security, device QA and store-release gates are complete.
 
 ## Engineering principles
 
