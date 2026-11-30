@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "BookFlow AI",
+    "slug": "bookflow-ai-mobile",
+    "scheme": "bookflow",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.bookflowai.app",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.bookflowai.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#10271F"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true,
+          "faceIDPermission": "Allow BookFlow AI to use Face ID to protect your account."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
