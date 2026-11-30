@@ -143,6 +143,9 @@ export default function NewBookingScreen() {
           }),
         });
         customerId = createdCustomer.id;
+        setCustomers((current) => [createdCustomer, ...current]);
+        setSelectedCustomerId(createdCustomer.id);
+        setNewCustomer(false);
       }
 
       const idempotencyKey = `mobile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
@@ -189,10 +192,12 @@ export default function NewBookingScreen() {
       <View style={styles.section}>
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>1. Customer</Text>
-          <Text onPress={() => {
-            setNewCustomer((value) => !value);
-            setError("");
-          }} style={styles.switch}>{newCustomer ? "Choose existing" : "Add new customer"}</Text>
+          {customers.length > 0 ? (
+            <Text onPress={() => {
+              setNewCustomer((value) => !value);
+              setError("");
+            }} style={styles.switch}>{newCustomer ? "Choose existing" : "Add new customer"}</Text>
+          ) : null}
         </View>
         {newCustomer ? (
           <Card>
