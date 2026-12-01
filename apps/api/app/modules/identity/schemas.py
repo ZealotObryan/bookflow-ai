@@ -52,6 +52,14 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int
 
+class MobileTokenResponse(TokenResponse):
+    refresh_token: str
+
+
+class MobileRefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=32, max_length=256)
+
+
 
 class PhoneOtpAcceptedResponse(BaseModel):
     status: str = "accepted"
